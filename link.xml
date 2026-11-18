@@ -1,11 +1,11 @@
-﻿<linker>
-  <assembly fullname="Firebase.App" preserve="all"/>
-  <assembly fullname="Firebase.Analytics" preserve="all"/>
-  <assembly fullname="Firebase.RemoteConfig" preserve="all"/>
-  <assembly fullname="Firebase.TaskExtension" preserve="all"/>
-  <assembly fullname="Google.Apis" preserve="all"/>
-  <assembly fullname="Google.Apis.Auth" preserve="all"/>
-  <assembly fullname="Google.Apis.Core" preserve="all"/>
-  <assembly fullname="Newtonsoft.Json" preserve="all"/>
-  <assembly fullname="Unity.Firebase" preserve="all"/>
+<linker>
+  <assembly fullname="Firebase.App" ignoreIfMissing="1" preserve="all"/>
+  <assembly fullname="Firebase.Analytics" ignoreIfMissing="1" preserve="all"/>
+  <assembly fullname="Firebase.RemoteConfig" ignoreIfMissing="1" preserve="all"/>
+  <assembly fullname="Firebase.TaskExtension" ignoreIfMissing="1" preserve="all"/>
+  <assembly fullname="Google.Apis" ignoreIfMissing="1" preserve="all"/>
+  <assembly fullname="Google.Apis.Auth" ignoreIfMissing="1" preserve="all"/>
+  <assembly fullname="Google.Apis.Core" ignoreIfMissing="1" preserve="all"/>
+  <assembly fullname="Newtonsoft.Json" ignoreIfMissing="1" preserve="all"/>
+  <assembly fullname="Unity.Firebase" ignoreIfMissing="1" preserve="all"/>
 </linker>
