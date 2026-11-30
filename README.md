@@ -39,7 +39,7 @@ Package module quản lý và kết nối toàn diện hệ sinh thái **Google 
 2. Nhấn vào dấu **`+`** (góc trên bên trái) > chọn **Add package from git URL...**
 3. Nhập:
    ```text
-   https://github.com/thoxuong92/com.unity.firebase.git
+   https://github.com/thoxuong92/com.se7en.firebase.git
    ```
 
 ### Cách 2: Qua file `Packages/manifest.json`
@@ -47,8 +47,8 @@ Thêm dependency trỏ tới kho lưu trữ GitHub:
 ```json
 {
   "dependencies": {
-    "com.se7en.core": "https://github.com/thoxuong92/com.unity.core.git",
-    "com.se7en.firebase": "https://github.com/thoxuong92/com.unity.firebase.git"
+    "com.se7en.core": "https://github.com/thoxuong92/com.se7en.core.git",
+    "com.se7en.firebase": "https://github.com/thoxuong92/com.se7en.firebase.git"
   }
 }
 ```
@@ -65,4 +65,4 @@ Thêm dependency trỏ tới kho lưu trữ GitHub:
 
 ## 👨‍💻 Tác Giả & Bản Quyền
 - **Tác giả**: **joukyuu**
-- **Repository**: [thoxuong92/com.unity.firebase](https://github.com/thoxuong92/com.unity.firebase.git)
+- **Repository**: [thoxuong92/com.se7en.firebase](https://github.com/thoxuong92/com.se7en.firebase.git)

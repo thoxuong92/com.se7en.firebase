@@ -18,7 +18,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/thoxuong92/com.unity.firebase.git"
+    "url": "https://github.com/thoxuong92/com.se7en.firebase.git"
   },
   "dependencies": {
     "com.se7en.core": "1.0.0"
