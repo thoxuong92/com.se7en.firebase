@@ -4,7 +4,7 @@ using UnityEngine;
 using Unity.Core.Logging;
 using Unity.Core.Services.Analytics;
 
-#if FIREBASE_AVAILABLE || UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_ANALYTICS_ENABLED
+#if UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_ANALYTICS_ENABLED
 using Firebase.Analytics;
 #endif
 
@@ -38,7 +38,7 @@ namespace Unity.Firebase
         {
             if (string.IsNullOrEmpty(eventName)) return;
 
-#if FIREBASE_AVAILABLE || UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_ANALYTICS_ENABLED
+#if UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_ANALYTICS_ENABLED
             try
             {
                 if (parameters == null || parameters.Count == 0)
@@ -95,7 +95,7 @@ namespace Unity.Firebase
         {
             if (string.IsNullOrEmpty(propertyName)) return;
 
-#if FIREBASE_AVAILABLE || UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_ANALYTICS_ENABLED
+#if UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_ANALYTICS_ENABLED
             try
             {
                 FirebaseAnalytics.SetUserProperty(propertyName, propertyValue);
@@ -111,7 +111,7 @@ namespace Unity.Firebase
 
         public void SetUserId(string userId)
         {
-#if FIREBASE_AVAILABLE || UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_ANALYTICS_ENABLED
+#if UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_ANALYTICS_ENABLED
             try
             {
                 FirebaseAnalytics.SetUserId(userId);

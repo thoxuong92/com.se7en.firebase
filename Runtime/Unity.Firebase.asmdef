@@ -16,6 +16,16 @@
             "name": "com.google.firebase.app",
             "expression": "",
             "define": "FIREBASE_AVAILABLE"
+        },
+        {
+            "name": "com.google.firebase.analytics",
+            "expression": "",
+            "define": "FIREBASE_ANALYTICS_ENABLED"
+        },
+        {
+            "name": "com.google.firebase.remote-config",
+            "expression": "",
+            "define": "FIREBASE_REMOTECONFIG_ENABLED"
         }
     ],
     "noEngineReferences": false

@@ -8,8 +8,14 @@ using Unity.Core.Logging;
 
 #if FIREBASE_AVAILABLE || UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_APP_ENABLED
 using Firebase;
-using Firebase.Analytics;
 using Firebase.Extensions;
+#endif
+// Analytics và Remote Config là hai package riêng: chỉ biên dịch phần dùng chúng khi package tương ứng đã cài
+// (versionDefines trong Unity.Firebase.asmdef), để project chỉ có Firebase App vẫn biên dịch được.
+#if UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_ANALYTICS_ENABLED
+using Firebase.Analytics;
+#endif
+#if UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_REMOTECONFIG_ENABLED
 using Firebase.RemoteConfig;
 #endif
 
@@ -177,7 +183,7 @@ namespace Unity.Firebase
                 return;
             }
 
-#if FIREBASE_AVAILABLE || UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_REMOTECONFIG_ENABLED
+#if UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_REMOTECONFIG_ENABLED
             try
             {
                 FirebaseRemoteConfig.DefaultInstance.SetDefaultsAsync(KeyValuePairs)
@@ -199,7 +205,7 @@ namespace Unity.Firebase
 
         public static void FetchRemoteConfig(Action<bool> onComplete = null)
         {
-#if FIREBASE_AVAILABLE || UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_REMOTECONFIG_ENABLED
+#if UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_REMOTECONFIG_ENABLED
             try
             {
                 FirebaseRemoteConfig.DefaultInstance.FetchAsync(TimeSpan.Zero).ContinueWithOnMainThread(fetchTask =>
@@ -247,7 +253,7 @@ namespace Unity.Firebase
 
         private static void InitializeAnalytics()
         {
-#if FIREBASE_AVAILABLE || UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_ANALYTICS_ENABLED
+#if UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_ANALYTICS_ENABLED
             try
             {
                 FirebaseAnalytics.SetAnalyticsCollectionEnabled(true);
@@ -285,7 +291,7 @@ namespace Unity.Firebase
 
         public static T GetValue<T>(string key, T defaultValue = default)
         {
-#if FIREBASE_AVAILABLE || UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_REMOTECONFIG_ENABLED
+#if UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_REMOTECONFIG_ENABLED
             if (IsRemoteConfigInitialized && Application.internetReachability != NetworkReachability.NotReachable)
             {
                 try

@@ -75,7 +75,16 @@ Tăng `version` trong `package.json`, ghi `CHANGELOG.md`, rồi push lên `main`
 
 - **Unity**: 2021.3 trở lên
 - **com.se7en.core**: `1.0.0`
-- **Firebase SDK for Unity**: (Analytics, Remote Config) tuỳ chọn khi build device.
+- **Firebase SDK for Unity**: (Analytics, Remote Config) tuỳ chọn khi build device. Cài trong tab **Plugins** của Package Manager Hub (registry SE7EN, Unity 2022.1 trở lên).
+  - Mỗi SDK bật phần code của nó khi package tương ứng có trong project (`versionDefines` trong `Unity.Firebase.asmdef`):
+
+    | Package | Define | Phần được bật |
+    |---|---|---|
+    | `com.google.firebase.app` | `FIREBASE_AVAILABLE` | Khởi tạo Firebase |
+    | `com.google.firebase.analytics` | `FIREBASE_ANALYTICS_ENABLED` | Analytics, tracking |
+    | `com.google.firebase.remote-config` | `FIREBASE_REMOTECONFIG_ENABLED` | Remote Config (thiếu thì dùng config mặc định trong Resources) |
+
+    Thiếu SDK nào thì phần đó chạy bằng bản giả lập, project vẫn biên dịch được. Muốn bật hết bằng tay thì thêm `UNITY_FIREBASE_ENABLED` vào Scripting Define Symbols.
 
 ---
 

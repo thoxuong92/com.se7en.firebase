@@ -1,6 +1,6 @@
 {
   "name": "com.se7en.firebase",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "displayName": "Unity Firebase Service",
   "description": "Firebase Analytics, Remote Config, Ad Revenue Attribution & OAuth2 Editor Sync Tool for Unity Core Framework.",
   "unity": "2021.3",
