@@ -47,8 +47,8 @@ Thêm dependency trỏ tới kho lưu trữ GitHub:
 ```json
 {
   "dependencies": {
-    "com.unity.core": "https://github.com/thoxuong92/com.unity.core.git",
-    "com.unity.firebase": "https://github.com/thoxuong92/com.unity.firebase.git"
+    "com.se7en.core": "https://github.com/thoxuong92/com.unity.core.git",
+    "com.se7en.firebase": "https://github.com/thoxuong92/com.unity.firebase.git"
   }
 }
 ```
@@ -58,7 +58,7 @@ Thêm dependency trỏ tới kho lưu trữ GitHub:
 ## 🛠️ Yêu Cầu Phụ Thuộc (Dependencies)
 
 - **Unity**: 2021.3 trở lên
-- **com.unity.core**: `1.0.0`
+- **com.se7en.core**: `1.0.0`
 - **Firebase SDK for Unity**: (Analytics, Remote Config) tuỳ chọn khi build device.
 
 ---

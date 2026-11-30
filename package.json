@@ -1,5 +1,5 @@
 {
-  "name": "com.unity.firebase",
+  "name": "com.se7en.firebase",
   "version": "1.0.0",
   "displayName": "Unity Firebase Service",
   "description": "Firebase Analytics, Remote Config, Ad Revenue Attribution & OAuth2 Editor Sync Tool for Unity Core Framework.",
@@ -21,6 +21,6 @@
     "url": "https://github.com/thoxuong92/com.unity.firebase.git"
   },
   "dependencies": {
-    "com.unity.core": "1.0.0"
+    "com.se7en.core": "1.0.0"
   }
 }
