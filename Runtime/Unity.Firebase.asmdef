@@ -26,6 +26,11 @@
             "name": "com.google.firebase.remote-config",
             "expression": "",
             "define": "FIREBASE_REMOTECONFIG_ENABLED"
+        },
+        {
+            "name": "com.google.firebase.crashlytics",
+            "expression": "",
+            "define": "FIREBASE_CRASHLYTICS_ENABLED"
         }
     ],
     "noEngineReferences": false

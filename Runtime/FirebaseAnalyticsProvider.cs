@@ -13,8 +13,11 @@ namespace Unity.Firebase
     /// <summary>
     /// Adapter tích hợp Firebase Analytics với hệ thống AnalyticsService của Unity Core Framework.
     /// Cung cấp bộ hàm tracking chuẩn hóa cho Ad Formats (App Open, Banner, Interstitial, Rewarded, MRec) và Gameplay.
+    ///
+    /// Mọi lệnh gọi trước khi Firebase kiểm tra dependency xong được xếp hàng rồi gửi lại theo đúng thứ tự
+    /// (<see cref="FirebaseCallQueue"/>), nên event đầu phiên không bị mất.
     /// </summary>
-    public class FirebaseAnalyticsProvider : IAnalyticsProvider
+    public class FirebaseAnalyticsProvider : IAnalyticsProvider, IAnalyticsCollectionControl
     {
         public string ProviderName => "FirebaseAnalytics";
 
@@ -34,54 +37,69 @@ namespace Unity.Firebase
             AppLogger.Log("[FirebaseAnalyticsProvider] Đóng Firebase Analytics Adapter.");
         }
 
+        /// <summary>
+        /// Bật / tắt thu thập dữ liệu của Firebase Analytics theo consent. AnalyticsService gọi hàm này mỗi khi
+        /// <see cref="AnalyticsService.Enabled"/> đổi.
+        /// </summary>
+        public void SetCollectionEnabled(bool enabled)
+        {
+#if UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_ANALYTICS_ENABLED
+            FirebaseCallQueue.Run(() => FirebaseAnalytics.SetAnalyticsCollectionEnabled(enabled), "SetAnalyticsCollectionEnabled");
+#else
+            AppLogger.Log($"[FirebaseAnalytics:Mock] SetAnalyticsCollectionEnabled: {enabled}");
+#endif
+        }
+
         public void LogEvent(string eventName, Dictionary<string, object> parameters = null)
         {
             if (string.IsNullOrEmpty(eventName)) return;
 
 #if UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_ANALYTICS_ENABLED
-            try
+            // Đổi tham số ngay lúc gọi: nơi gọi có thể dùng lại dictionary này trước khi hàng chờ được gửi.
+            Parameter[] firebaseParams = ToFirebaseParameters(parameters);
+            FirebaseCallQueue.Run(() =>
             {
-                if (parameters == null || parameters.Count == 0)
-                {
-                    FirebaseAnalytics.LogEvent(eventName);
-                    return;
-                }
-
-                var paramList = new List<Parameter>();
-                foreach (var kvp in parameters)
-                {
-                    if (kvp.Value == null) continue;
-
-                    switch (kvp.Value)
-                    {
-                        case int i:
-                            paramList.Add(new Parameter(kvp.Key, i));
-                            break;
-                        case long l:
-                            paramList.Add(new Parameter(kvp.Key, l));
-                            break;
-                        case float f:
-                            paramList.Add(new Parameter(kvp.Key, f));
-                            break;
-                        case double d:
-                            paramList.Add(new Parameter(kvp.Key, d));
-                            break;
-                        default:
-                            paramList.Add(new Parameter(kvp.Key, kvp.Value.ToString()));
-                            break;
-                    }
-                }
-
-                FirebaseAnalytics.LogEvent(eventName, paramList.ToArray());
-            }
-            catch (Exception ex)
-            {
-                AppLogger.LogError($"[FirebaseAnalyticsProvider] Lỗi gửi event '{eventName}': {ex.Message}");
-            }
+                if (firebaseParams == null) FirebaseAnalytics.LogEvent(eventName);
+                else FirebaseAnalytics.LogEvent(eventName, firebaseParams);
+            }, $"gửi event '{eventName}'");
 #else
             AppLogger.Log($"[FirebaseAnalytics:Mock] LogEvent: {eventName}");
 #endif
         }
+
+#if UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_ANALYTICS_ENABLED
+        private static Parameter[] ToFirebaseParameters(Dictionary<string, object> parameters)
+        {
+            if (parameters == null || parameters.Count == 0) return null;
+
+            var paramList = new List<Parameter>(parameters.Count);
+            foreach (var kvp in parameters)
+            {
+                if (kvp.Value == null) continue;
+
+                switch (kvp.Value)
+                {
+                    case int i:
+                        paramList.Add(new Parameter(kvp.Key, i));
+                        break;
+                    case long l:
+                        paramList.Add(new Parameter(kvp.Key, l));
+                        break;
+                    case float f:
+                        paramList.Add(new Parameter(kvp.Key, f));
+                        break;
+                    case double d:
+                        paramList.Add(new Parameter(kvp.Key, d));
+                        break;
+                    default:
+                        paramList.Add(new Parameter(kvp.Key, kvp.Value.ToString()));
+                        break;
+                }
+            }
+
+            return paramList.Count == 0 ? null : paramList.ToArray();
+        }
+#endif
 
         public void Log(LogEventParameter parameter)
         {
@@ -96,14 +114,7 @@ namespace Unity.Firebase
             if (string.IsNullOrEmpty(propertyName)) return;
 
 #if UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_ANALYTICS_ENABLED
-            try
-            {
-                FirebaseAnalytics.SetUserProperty(propertyName, propertyValue);
-            }
-            catch (Exception ex)
-            {
-                AppLogger.LogError($"[FirebaseAnalyticsProvider] Lỗi SetUserProperty: {ex.Message}");
-            }
+            FirebaseCallQueue.Run(() => FirebaseAnalytics.SetUserProperty(propertyName, propertyValue), $"SetUserProperty '{propertyName}'");
 #else
             AppLogger.Log($"[FirebaseAnalytics:Mock] SetUserProperty: {propertyName} = {propertyValue}");
 #endif
@@ -112,20 +123,19 @@ namespace Unity.Firebase
         public void SetUserId(string userId)
         {
 #if UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_ANALYTICS_ENABLED
-            try
-            {
-                FirebaseAnalytics.SetUserId(userId);
-            }
-            catch (Exception ex)
-            {
-                AppLogger.LogError($"[FirebaseAnalyticsProvider] Lỗi SetUserId: {ex.Message}");
-            }
+            FirebaseCallQueue.Run(() => FirebaseAnalytics.SetUserId(userId), "SetUserId");
 #else
             AppLogger.Log($"[FirebaseAnalytics:Mock] SetUserId: {userId}");
 #endif
+            // Cùng một user id cho báo cáo crash, để tra được crash của một người chơi cụ thể.
+            FirebaseCrashReporter.SetUserId(userId);
         }
 
         #region Standard Ads Tracking Events (Tương thích GitLab Service-Firebase)
+        // Từ com.se7en.core 1.1.0, AdsService tự gửi các event show_*_ads / _success / _click của interstitial,
+        // rewarded và app open (tên theo sheet Event tracking, xem AdEventNames). Các hàm dưới đây giữ lại cho game
+        // tự quản lý quảng cáo bằng code riêng; game dùng AdsService thì không gọi chúng nữa, nếu không event bị gửi
+        // hai lần.
         public void OnShowAppOpen(string placement)
         {
             Log(new LogEventParameter("show_app_open_ads").AddParam("placement", placement));

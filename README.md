@@ -11,23 +11,29 @@ Package module quản lý và kết nối toàn diện hệ sinh thái **Google 
 1. **Firebase Analytics**:
    - Tự động gắn kết với `Unity.Core.Services.Analytics.AnalyticsService`.
    - Cung cấp Fluent API `LogEventParameter` và bộ hàm chuẩn hóa theo dõi Ad Formats (App Open, Banner, Interstitial, Rewarded, MRec) và Gameplay.
-   - Thiết lập User Property (phương thức đăng nhập tự động Google/Apple, User ID).
+   - Event gọi trước khi Firebase kiểm tra dependency xong được xếp hàng rồi gửi lại theo đúng thứ tự, nên event đầu phiên không bị mất.
+   - Bật / tắt thu thập dữ liệu theo consent của game: `AnalyticsService.Enabled = false` thì Firebase Analytics ngừng thu thập.
 
 2. **Firebase Remote Config & Local Fallback**:
    - Tự động gắn kết với `Unity.Core.Services.RemoteConfig.RemoteConfigService`.
    - Đọc cấu hình an toàn generic: `RemoteConfigService.GetValue<T>(key, defaultValue)`.
    - Tự động nạp default JSON từ thư mục `Resources/` (`RemoteConfig_Android.json`, `RemoteConfig_iOS.json`, `RemoteConfig.json`).
-   - Tự động cache mã hóa cấu hình mới nhất vào `Application.persistentDataPath/config_local`.
+   - Thứ tự lấy giá trị: giá trị từ máy chủ (SDK giữ được cả khi offline) → bản lưu các giá trị máy chủ của lần tải trước (`Application.persistentDataPath/remote_config_cache.json`, dùng khi SDK chưa sẵn sàng) → giá trị mặc định trong `Resources/` → `defaultValue` game truyền vào.
+   - Khoảng cách giữa hai lần tải: `FirebaseManager.MinimumFetchInterval`, mặc định 12 giờ; trong Editor và development build luôn tải mới. Xem mục **Remote Config: biết fetch thành công hay không**.
 
-3. **Impression-Level Ad Revenue Tracking**:
+3. **Firebase Crashlytics** (khi project có `com.google.firebase.crashlytics`):
+   - Exception C# chưa xử lý được báo là crash (`FirebaseManager.ReportUncaughtExceptionsAsFatal`, mặc định bật).
+   - `AnalyticsService.SetUserId` gắn luôn user id cho Crashlytics; `FirebaseCrashReporter` có `SetCustomKey`, `Log`, `LogException`.
+
+4. **Impression-Level Ad Revenue Tracking**:
    - Tự động gắn kết với `Unity.Core.Services.Tracking.TrackingService`.
    - Bắt sự kiện doanh thu `AdRevenueInfo` từ AppLovin MAX / AdMob và tự động bắn event chuẩn `ad_impression` lên Firebase Analytics.
 
-4. **Unity Editor Sync Tool (OAuth2 Google REST API)**:
+5. **Unity Editor Sync Tool (OAuth2 Google REST API)**:
    - Menu: **`Unity Core > Firebase > Remote Config Sync Tool`**.
    - Tự động xác thực qua file Service Account Key `.json` và tải Template Remote Config trực tiếp từ Google Cloud về file `Resources/RemoteConfig.json`.
 
-5. **Không bị loại khi build (managed stripping)**:
+6. **Không bị loại khi build (managed stripping)**:
    - Assembly `Unity.Firebase` được đánh dấu `[assembly: AlwaysLinkAssembly]`, nên các provider vẫn tự đăng ký trên thiết bị dù không code nào của game tham chiếu tới nó (từ bản 1.0.4; các bản trước bị Unity loại khỏi bản build).
    - File `link.xml` trong package không được Unity dùng. Nếu build với Managed Stripping Level = High mà thiếu symbol của Firebase SDK, Google APIs hay JSON serializer, chép nội dung file đó vào một `link.xml` trong `Assets/`.
 
@@ -51,8 +57,8 @@ Cài `com.se7en.core` trước, mở **`Unity Core > Package Manager Hub`** rồ
     }
   ],
   "dependencies": {
-    "com.se7en.core": "1.0.4",
-    "com.se7en.firebase": "1.0.1"
+    "com.se7en.core": "1.1.0",
+    "com.se7en.firebase": "1.1.0"
   }
 }
 ```
@@ -72,10 +78,38 @@ Tăng `version` trong `package.json`, ghi `CHANGELOG.md`, rồi push lên `main`
 
 ---
 
-## 🛠️ Yêu Cầu Phụ Thuộc (Dependencies)
+## 🔄 Remote Config: biết fetch thành công hay không
 
+`RemoteConfigService.IsFetched` chỉ cho biết lần tải đã **kết thúc** (để màn loading thôi chờ), kể cả khi tải lỗi. Muốn biết có lấy được cấu hình từ máy chủ hay không:
+
+```csharp
+using Unity.Core.Services.RemoteConfig;
+using Unity.Firebase;
+
+// Chờ lần tải đầu tiên; true = đã lấy được cấu hình từ máy chủ.
+bool fromServer = await FirebaseManager.WaitForFirebaseRemoteConfig();
+
+// Hoặc đọc trạng thái / nghe sự kiện.
+if (!RemoteConfigService.LastFetchSucceeded) { /* đang chạy bằng cache hoặc giá trị mặc định */ }
+RemoteConfigService.OnFetchCompleted += success => { };
+
+// Chỉ lấy giá trị khi nó thật sự đến từ máy chủ; không có thì game tự quyết giá trị mặc định.
+if (!RemoteConfigService.TryGetRemoteValue("inter_interval", out int interval)) interval = 45;
+```
+
+Đổi khoảng cách tải (đặt trước khi game chạy, vd. trong một hàm `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]`):
+
+```csharp
+FirebaseManager.MinimumFetchInterval = System.TimeSpan.FromHours(6);
+```
+
+Đừng đặt 0 cho bản phát hành: Firebase giới hạn tần suất, fetch lỗi và người chơi chạy bằng giá trị cũ.
+
+---
+
+## 🛠️ Yêu Cầu Phụ Thuộc (Dependencies)
 - **Unity**: 2021.3 trở lên
-- **com.se7en.core**: `1.0.0`
+- **com.se7en.core**: `1.1.0`
 - **Firebase SDK for Unity**: (Analytics, Remote Config) tuỳ chọn khi build device. Cài trong tab **Plugins** của Package Manager Hub (registry SE7EN, Unity 2022.1 trở lên).
   - Mỗi SDK bật phần code của nó khi package tương ứng có trong project (`versionDefines` trong `Unity.Firebase.asmdef`):
 
@@ -84,8 +118,9 @@ Tăng `version` trong `package.json`, ghi `CHANGELOG.md`, rồi push lên `main`
     | `com.google.firebase.app` | `FIREBASE_AVAILABLE` | Khởi tạo Firebase |
     | `com.google.firebase.analytics` | `FIREBASE_ANALYTICS_ENABLED` | Analytics, tracking |
     | `com.google.firebase.remote-config` | `FIREBASE_REMOTECONFIG_ENABLED` | Remote Config (thiếu thì dùng config mặc định trong Resources) |
+    | `com.google.firebase.crashlytics` | `FIREBASE_CRASHLYTICS_ENABLED` | Crashlytics |
 
-    Thiếu SDK nào thì phần đó chạy bằng bản giả lập, project vẫn biên dịch được. Muốn bật hết bằng tay thì thêm `UNITY_FIREBASE_ENABLED` vào Scripting Define Symbols.
+    Thiếu SDK nào thì phần đó chạy bằng bản giả lập, project vẫn biên dịch được. Muốn bật App, Analytics và Remote Config bằng tay (Firebase cài bằng `.unitypackage`) thì thêm `UNITY_FIREBASE_ENABLED` vào Scripting Define Symbols; Crashlytics cần thêm `FIREBASE_CRASHLYTICS_ENABLED`.
 
 ---
 
