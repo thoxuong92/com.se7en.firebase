@@ -27,8 +27,9 @@ Package module quản lý và kết nối toàn diện hệ sinh thái **Google 
    - Menu: **`Unity Core > Firebase > Remote Config Sync Tool`**.
    - Tự động xác thực qua file Service Account Key `.json` và tải Template Remote Config trực tiếp từ Google Cloud về file `Resources/RemoteConfig.json`.
 
-5. **IL2CPP Stripping Safe**:
-   - Kèm file `link.xml` bảo vệ các symbol của Firebase SDK, Google APIs và JSON serializer khỏi bị strip khi build release với Managed Stripping Level = High.
+5. **Không bị loại khi build (managed stripping)**:
+   - Assembly `Unity.Firebase` được đánh dấu `[assembly: AlwaysLinkAssembly]`, nên các provider vẫn tự đăng ký trên thiết bị dù không code nào của game tham chiếu tới nó (từ bản 1.0.4; các bản trước bị Unity loại khỏi bản build).
+   - File `link.xml` trong package không được Unity dùng. Nếu build với Managed Stripping Level = High mà thiếu symbol của Firebase SDK, Google APIs hay JSON serializer, chép nội dung file đó vào một `link.xml` trong `Assets/`.
 
 ---
 

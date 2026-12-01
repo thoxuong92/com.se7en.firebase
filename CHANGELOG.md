@@ -2,6 +2,10 @@
 
 All notable changes to this package will be documented in this file.
 
+## [1.0.4] - 2026-12-01
+### Fixed
+- In a player build the whole `Unity.Firebase` assembly was removed by managed code stripping, so on a device the Firebase analytics, tracking and remote config providers never registered. Nothing references the assembly (the providers register themselves with `[RuntimeInitializeOnLoadMethod]`), and Unity does not read the `link.xml` shipped inside a package. The assembly is now marked `[assembly: AlwaysLinkAssembly]`.
+
 ## [1.0.3] - 2026-11-30
 ### Changed
 - `author.name` is now `SE7EN` (was `joukyuu`), so Unity Package Manager lists the package under "Packages - SE7EN".
