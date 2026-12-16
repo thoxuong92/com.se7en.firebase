@@ -105,6 +105,16 @@ FirebaseManager.MinimumFetchInterval = System.TimeSpan.FromHours(6);
 
 Đừng đặt 0 cho bản phát hành: Firebase giới hạn tần suất, fetch lỗi và người chơi chạy bằng giá trị cũ.
 
+Xem giá trị game đang dùng trên máy test (dùng được cả với bản release, cần `com.se7en.core` 1.2.0): bật chế độ chẩn đoán rồi mở lại game, sau đó gửi lệnh `rc` (hoặc `rc <key>` cho một key). Trên Android Simulator chỉ cần bấm "Đọc Remote Config" ở tab Công cụ.
+
+```bash
+adb shell setprop debug.se7en_debug 1        # rồi mở lại game
+adb shell setprop debug.se7en_cmd "'1 rc'"
+adb logcat -d -v raw -s Unity | grep "Cmd | #1 "
+```
+
+Mỗi key một hoặc nhiều dòng `value.<key> = <nguồn> <phần>/<số phần> <nội dung>|`: nguồn `remote` là từ máy chủ, `default` là từ `Resources/RemoteConfig*.json`, `static` là không có ở cả hai, `cache` là bản lưu của phiên trước (SDK chưa sẵn sàng). Giá trị dài hơn 250 ký tự được chia thành nhiều phần; xuống dòng được ghi thành `\n`.
+
 ---
 
 ## 🛠️ Yêu Cầu Phụ Thuộc (Dependencies)

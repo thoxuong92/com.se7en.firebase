@@ -138,6 +138,7 @@ namespace Unity.Firebase
         {
             DiagnosticsMode.RegisterSection(DiagnosticsSectionName, FillDiagnostics);
             DiagnosticsMode.RegisterSection(RemoteConfigSectionName, FillRemoteConfigDiagnostics);
+            DiagnosticsMode.RegisterCommand("rc", "rc [key]: in đủ giá trị Remote Config game đang dùng. Mỗi dòng: value.<key> = <remote|default|static|cache> <phần>/<số phần> <nội dung>|; giá trị dài chia nhiều phần, \\ \\n \\r được thoát", RunRemoteConfigCommand);
 
             // Giá trị mặc định và bản lưu của lần tải trước dùng được ngay, không cần chờ Firebase.
             LoadLocalConfig();
@@ -581,6 +582,92 @@ namespace Unity.Firebase
                 if (printed++ >= MaxDiagnosticsKeys) break;
                 s.Add("key." + kvp.Key, Shorten(kvp.Value) + "  [mặc định]");
             }
+        }
+
+        // Unity trên Android cắt một lệnh log ở khoảng 1000 byte; một ký tự UTF-8 tới 3 byte, nên mỗi phần 250 ký tự.
+        private const int CommandChunkChars = 250;
+
+        // Lệnh "rc": từng key với nguồn và giá trị ĐỦ (mục chẩn đoán chỉ in 120 ký tự đầu), để soát cấu hình trước khi
+        // đẩy bản build lên store. Nguồn: remote (máy chủ), default (Resources/RemoteConfig*.json), static (không có
+        // ở cả hai, SDK trả giá trị rỗng), cache (máy chủ, bản lưu của phiên trước, khi SDK chưa sẵn sàng).
+        // Mỗi phần của giá trị kết thúc bằng "|" để khoảng trắng cuối phần không bị bên đọc log cắt mất.
+        private static void RunRemoteConfigCommand(DiagnosticsCommand c)
+        {
+            string only = c.Arg(0);
+            var values = new List<KeyValuePair<string, KeyValuePair<string, string>>>();
+            c.Reply("enabled", IsEnableRemoteConfig);
+            c.Reply("fetch_finished", IsRemoteConfigInitialized);
+            c.Reply("last_fetch_succeeded", LastFetchSucceeded);
+
+            bool fromSdk = false;
+#if UNITY_FIREBASE_ENABLED || CORE_FIREBASE_ENABLED || FIREBASE_REMOTECONFIG_ENABLED
+            if (_remoteConfigSdkReady)
+            {
+                try
+                {
+                    var info = FirebaseRemoteConfig.DefaultInstance.Info;
+                    c.Reply("sdk_last_fetch", $"{info.LastFetchStatus} {info.FetchTime:yyyy-MM-dd HH:mm:ss} {info.LastFetchFailureReason}");
+                    foreach (var item in FirebaseRemoteConfig.DefaultInstance.AllValues)
+                    {
+                        string source = item.Value.Source == ValueSource.RemoteValue ? "remote"
+                            : item.Value.Source == ValueSource.DefaultValue ? "default" : "static";
+                        values.Add(new KeyValuePair<string, KeyValuePair<string, string>>(item.Key, new KeyValuePair<string, string>(source, item.Value.StringValue)));
+                    }
+                    fromSdk = true;
+                }
+                catch (Exception ex)
+                {
+                    c.Reply("sdk_values", "không đọc được: " + ex.Message);
+                    values.Clear();
+                }
+            }
+#endif
+            if (!fromSdk)
+            {
+                foreach (var kvp in RemoteCache)
+                {
+                    values.Add(new KeyValuePair<string, KeyValuePair<string, string>>(kvp.Key, new KeyValuePair<string, string>("cache", kvp.Value)));
+                }
+                foreach (var kvp in Defaults)
+                {
+                    if (RemoteCache.ContainsKey(kvp.Key)) continue;
+                    values.Add(new KeyValuePair<string, KeyValuePair<string, string>>(kvp.Key, new KeyValuePair<string, string>("default", kvp.Value)));
+                }
+            }
+
+            int shown = 0;
+            foreach (var item in values)
+            {
+                if (only != null && item.Key != only) continue;
+                shown++;
+                var parts = SplitForLog(EscapeForLog(item.Value.Value));
+                for (int i = 0; i < parts.Count; i++)
+                {
+                    c.Reply("value." + item.Key, item.Value.Key + " " + (i + 1) + "/" + parts.Count + " " + parts[i] + "|");
+                }
+            }
+            c.Reply("keys", shown);
+        }
+
+        // Chia thành các phần CommandChunkChars ký tự, không cắt đôi một cặp surrogate (emoji...). Chuỗi rỗng là một phần rỗng.
+        private static List<string> SplitForLog(string text)
+        {
+            var parts = new List<string>();
+            int at = 0;
+            do
+            {
+                int length = Math.Min(CommandChunkChars, text.Length - at);
+                if (at + length < text.Length && char.IsHighSurrogate(text[at + length - 1])) length--;
+                parts.Add(text.Substring(at, length));
+                at += length;
+            } while (at < text.Length);
+            return parts;
+        }
+
+        private static string EscapeForLog(string value)
+        {
+            if (value == null) return "";
+            return value.Replace("\\", "\\\\").Replace("\n", "\\n").Replace("\r", "\\r");
         }
 
         private static string Shorten(string value)

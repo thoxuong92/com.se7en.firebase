@@ -2,6 +2,12 @@
 
 All notable changes to this package will be documented in this file.
 
+## [1.2.0] - 2026-12-16
+Needs `com.se7en.core` 1.2.0 (diagnostics commands).
+
+### Added
+- Diagnostics command `rc [key]`: prints every Remote Config key the game uses with its source and its full value (the "Firebase RemoteConfig" diagnostics section keeps only the first 120 characters and 100 keys), so a build can be checked before it goes to store review. Lines are `Cmd | #<id> value.<key> = <remote|default|static|cache> <part>/<parts> <text>|`; a value is split into parts of 250 characters because Unity on Android cuts a log call at about 1000 bytes, each part ends with `|`, and `\`, newline and carriage return are written as `\\`, `\n`, `\r`. Before them come `enabled`, `fetch_finished`, `last_fetch_succeeded` and `sdk_last_fetch`, and `keys = <count>` comes last. The Android Simulator viewer reads it with the "Đọc Remote Config" button.
+
 ## [1.1.0] - 2026-12-01
 Needs `com.se7en.core` 1.1.0. The Firebase code paths were compiled against Firebase App, Analytics, Remote Config and Crashlytics DLLs but not run on a device with a Firebase project.
 
